@@ -1,0 +1,37 @@
+# Codex execution policy rules — HeyDoctor Backend
+
+prefix_rule(
+    pattern = ["rm", "-rf"],
+    decision = "forbidden",
+    justification = "Destructive recursive forced deletion is blocked for workspace safety.",
+)
+
+prefix_rule(
+    pattern = ["git", "push", "--force"],
+    decision = "forbidden",
+    justification = "Force-pushing can overwrite shared repository history.",
+)
+
+prefix_rule(
+    pattern = ["git", "push", "-f"],
+    decision = "forbidden",
+    justification = "Force-pushing can overwrite shared repository history.",
+)
+
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "forbidden",
+    justification = "Hard reset discards uncommitted work; confirm and use safer alternatives.",
+)
+
+prefix_rule(
+    pattern = ["pip", "install"],
+    decision = "prompt",
+    justification = "Confirm before installing or modifying Python dependencies.",
+)
+
+prefix_rule(
+    pattern = ["pip3", "install"],
+    decision = "prompt",
+    justification = "Confirm before installing or modifying Python dependencies.",
+)

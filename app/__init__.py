@@ -1,0 +1,1 @@
+"""HeyDoctor FastAPI backend package."""

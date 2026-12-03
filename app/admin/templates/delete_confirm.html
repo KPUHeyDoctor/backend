@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="/admin/">Home</a> &rsaquo;
+  <span>{{ model_admin.app_label }}</span> &rsaquo;
+  <a href="/admin/{{ model_admin.slug }}/">{{ model_admin.verbose_name_plural }}</a> &rsaquo;
+  <span>Delete</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <h1 class="page-title">Are you sure?</h1>
+</div>
+
+<p>
+  선택한 <strong>{{ model_admin.verbose_name }}</strong> 항목({{ objects|length }}건)을 삭제하시겠습니까?
+  아래 연관 객체들도 함께 삭제되며, 이 작업은 되돌릴 수 없습니다.
+</p>
+
+<div class="module" style="padding:14px 16px;">
+  <h3 style="margin-top:0;">Summary</h3>
+  <ul>
+    {% for label, count in impact.items() %}
+    <li>{{ label }}: <strong>{{ count }}</strong></li>
+    {% endfor %}
+  </ul>
+
+  <h3>Objects</h3>
+  <ul>
+    {% for item in objects %}
+    <li>{{ model_admin.verbose_name }}: <a href="/admin/{{ model_admin.slug }}/{{ item.pk }}/change">{{ item.repr }}</a></li>
+    {% endfor %}
+  </ul>
+</div>
+
+<form method="post" action="{{ action_url }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+  {% if is_bulk %}
+  <input type="hidden" name="action" value="delete_selected" />
+  <input type="hidden" name="confirm_delete" value="yes" />
+    {% for pk in selected_pks %}
+    <input type="hidden" name="_selected_action" value="{{ pk }}" />
+    {% endfor %}
+  {% endif %}
+
+  <div class="submit-row">
+    <button type="submit" class="btn btn-delete">Yes, I'm sure</button>
+    <a href="/admin/{{ model_admin.slug }}/" class="btn btn-secondary">No, take me back</a>
+  </div>
+</form>
+{% endblock %}
