@@ -1,0 +1,4 @@
+# OpenAI Codex CLI project configuration — HeyDoctor Backend
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+project_doc_fallback_filenames = ["AGENTS.md", "CLAUDE.md", "GEMINI.md"]

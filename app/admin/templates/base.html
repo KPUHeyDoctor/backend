@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title }} | {{ site_title }}</title>
+  <link rel="stylesheet" href="/admin/static/admin.css" />
+  <script>
+    (function () {
+      var saved = localStorage.getItem('heydoctor_admin_theme');
+      if (saved === 'dark' || saved === 'light') {
+        document.documentElement.setAttribute('data-theme', saved);
+      }
+    })();
+  </script>
+</head>
+<body>
+  <header id="header">
+    <div id="branding">
+      <h1 id="site-name"><a href="/admin/">{{ site_header }}</a></h1>
+    </div>
+    {% if admin_user %}
+    <div id="user-tools">
+      <span>Welcome, <strong>{{ admin_user }}</strong>.</span>
+      <a href="/docs" target="_blank" rel="noopener noreferrer">API Docs</a> /
+      <button type="button" id="theme-toggle-btn" class="theme-toggle" title="Toggle light/dark theme">Theme</button> /
+      <form method="post" action="/admin/logout" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <button type="submit" class="link-btn">Log out</button>
+      </form>
+    </div>
+    {% endif %}
+  </header>
+
+  {% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="/admin/">Home</a>
+  </div>
+  {% endblock %}
+
+  {% if flash_message %}
+  <ul class="messagelist">
+    <li class="{{ flash_level }}">{{ flash_message }}</li>
+  </ul>
+  {% endif %}
+
+  <div class="main-layout">
+    {% if admin_user and show_sidebar|default(true) %}
+    <aside id="nav-sidebar" aria-label="Navigation">
+      <input
+        type="search"
+        id="nav-filter"
+        placeholder="Start typing to filter..."
+        aria-label="Filter navigation items"
+      />
+      {% for group in app_groups %}
+      <div class="module nav-app-group">
+        <table>
+          <caption>{{ group.app_label }}</caption>
+          <tbody>
+            {% for m in group.models %}
+            <tr class="{% if active_slug == m.slug %}current-model{% endif %}" data-nav-label="{{ m.verbose_name_plural|lower }} {{ m.slug }}">
+              <th scope="row">
+                <a href="/admin/{{ m.slug }}/">{{ m.verbose_name_plural }}</a>
+              </th>
+              <td style="text-align:right; white-space:nowrap;">
+                <a href="/admin/{{ m.slug }}/add" class="addlink-sm">Add</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endfor %}
+    </aside>
+    {% endif %}
+
+    <main class="content-area">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById('theme-toggle-btn');
+      if (toggle) {
+        toggle.addEventListener('click', function () {
+          var current = document.documentElement.getAttribute('data-theme');
+          var next = current === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          localStorage.setItem('heydoctor_admin_theme', next);
+        });
+      }
+
+      var navFilter = document.getElementById('nav-filter');
+      if (navFilter) {
+        navFilter.addEventListener('input', function () {
+          var q = navFilter.value.trim().toLowerCase();
+          document.querySelectorAll('#nav-sidebar tr[data-nav-label]').forEach(function (row) {
+            var text = row.getAttribute('data-nav-label') || '';
+            row.style.display = !q || text.indexOf(q) !== -1 ? '' : 'none';
+          });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

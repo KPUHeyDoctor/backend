@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="/admin/">Home</a> &rsaquo;
+  <span>{{ model_admin.app_label }}</span> &rsaquo;
+  <a href="/admin/{{ model_admin.slug }}/">{{ model_admin.verbose_name_plural }}</a> &rsaquo;
+  <span>{% if is_create %}Add {{ model_admin.verbose_name }}{% else %}{{ obj_repr }}{% endif %}</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <h1 class="page-title">{{ title }}</h1>
+</div>
+
+{% if errors %}
+<div class="errornote">
+  아래 입력 오류를 확인해 주세요:
+  <ul style="margin:6px 0 0 18px;padding:0;font-weight:400;">
+    {% for err in errors %}
+    <li>{{ err }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<form
+  method="post"
+  action="{% if is_create %}/admin/{{ model_admin.slug }}/add{% else %}/admin/{{ model_admin.slug }}/{{ obj_pk }}/change{% endif %}"
+>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+  <fieldset class="form-fieldset">
+    {% for spec in model_admin.form_fields %}
+    <div class="form-row">
+      <label
+        for="id_{{ spec.name }}"
+        class="{% if spec.required and (is_create or not spec.sensitive) %}required{% endif %}"
+      >
+        {{ spec.label }}:
+      </label>
+      <div class="form-control-wrap">
+        {% set val = form_values.get(spec.name, '') %}
+        {% if spec.input_type == 'textarea' %}
+          <textarea
+            id="id_{{ spec.name }}"
+            name="{{ spec.name }}"
+            {% if spec.required %}required{% endif %}
+          >{{ val if val is not none else '' }}</textarea>
+        {% elif spec.input_type == 'checkbox' %}
+          <input
+            type="checkbox"
+            id="id_{{ spec.name }}"
+            name="{{ spec.name }}"
+            {% if val %}checked{% endif %}
+          />
+        {% elif spec.input_type == 'select' %}
+          <select
+            id="id_{{ spec.name }}"
+            name="{{ spec.name }}"
+            {% if spec.required %}required{% endif %}
+          >
+            <option value="">---------</option>
+            {% for choice_id, choice_label in field_choices.get(spec.name, []) %}
+            <option value="{{ choice_id }}" {% if val|string == choice_id|string %}selected{% endif %}>
+              {{ choice_label }}
+            </option>
+            {% endfor %}
+          </select>
+        {% elif spec.input_type == 'password' %}
+          <input
+            type="password"
+            id="id_{{ spec.name }}"
+            name="{{ spec.name }}"
+            value=""
+            autocomplete="new-password"
+            {% if spec.required and is_create %}required{% endif %}
+            placeholder="{% if not is_create %}변경 시에만 새 값을 입력하세요{% endif %}"
+          />
+        {% else %}
+          <input
+            type="text"
+            id="id_{{ spec.name }}"
+            name="{{ spec.name }}"
+            value="{{ val if val is not none else '' }}"
+            {% if spec.required %}required{% endif %}
+          />
+        {% endif %}
+
+        {% if spec.help_text %}
+        <div class="help-text">{{ spec.help_text }}</div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </fieldset>
+
+  {% if not is_create and inline_blocks %}
+    {% for block in inline_blocks %}
+    {% set inline = block.inline %}
+    {% set prefix = "inline_" ~ (inline.target_slug or inline.model.__tablename__) %}
+    <div class="module">
+      <h2>{{ inline.verbose_name_plural }}</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              {% for f in inline.fields %}
+              <th>{{ f.label }}</th>
+              {% endfor %}
+              {% if inline.target_slug %}<th>상세 수정</th>{% endif %}
+              <th style="width:70px;text-align:center;">Delete?</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for child in block.rows %}
+            {% set child_pk = child|attr(inline.row_pk_attr) %}
+            <tr>
+              <td>#{{ child_pk }}</td>
+              {% for f in inline.fields %}
+              <td>
+                {% set cval = child|attr(f.name) %}
+                {% if f.input_type == 'checkbox' %}
+                  {% if cval %}<span class="bool-yes">✔</span>{% else %}<span class="bool-no">✖</span>{% endif %}
+                {% else %}
+                  {{ cval if cval is not none and cval != '' else '-' }}
+                {% endif %}
+              </td>
+              {% endfor %}
+              {% if inline.target_slug %}
+              <td>
+                <a href="/admin/{{ inline.target_slug }}/{{ child_pk }}/change" class="changelink-sm">Change</a>
+              </td>
+              {% endif %}
+              <td style="text-align:center;">
+                <input type="checkbox" name="{{ prefix }}_delete_{{ child_pk }}" aria-label="Delete inline #{{ child_pk }}" />
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="{{ inline.fields|length + (3 if inline.target_slug else 2) }}" class="mini-quiet" style="text-align:center;">
+                연결된 {{ inline.verbose_name }} 항목이 없습니다. 아래 행에서 바로 추가할 수 있습니다.
+              </td>
+            </tr>
+            {% endfor %}
+            <tr style="background:var(--darkened-bg);">
+              <td><strong>+ 신규 추가</strong></td>
+              {% for f in inline.fields %}
+              <td>
+                {% if f.input_type == 'select' %}
+                <select name="{{ prefix }}_new_{{ f.name }}">
+                  <option value="">---------</option>
+                  {% for choice_id, choice_label in field_choices.get(f.name, []) %}
+                  <option value="{{ choice_id }}">{{ choice_label }}</option>
+                  {% endfor %}
+                </select>
+                {% elif f.input_type == 'checkbox' %}
+                <input type="checkbox" name="{{ prefix }}_new_{{ f.name }}" />
+                {% else %}
+                <input type="text" name="{{ prefix }}_new_{{ f.name }}" placeholder="{{ f.label }}" style="width:100%;padding:4px 6px;" />
+                {% endif %}
+              </td>
+              {% endfor %}
+              <td colspan="{{ 2 if inline.target_slug else 1 }}" class="mini-quiet">저장(Save) 시 함께 추가됨</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="submit-row">
+    {% if not is_create %}
+    <a href="/admin/{{ model_admin.slug }}/{{ obj_pk }}/delete" class="btn btn-delete">Delete</a>
+    {% endif %}
+    <div class="submit-row-right">
+      <button type="submit" name="_addanother" value="1" class="btn">Save and add another</button>
+      <button type="submit" name="_continue" value="1" class="btn">Save and continue editing</button>
+      <button type="submit" name="_save" value="1" class="btn btn-default">SAVE</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
