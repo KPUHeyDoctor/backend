@@ -78,7 +78,7 @@ class Settings(BaseSettings):
     TRUST_PROXY_HEADERS: bool = False
 
     CORS_ALLOWED_ORIGINS: str = Field(
-        default="https://tukdoctor.shop,http://localhost:34812",
+        default="https://tukdoctor.shop,http://localhost:3000",
         description="Comma-separated list of permitted CORS origins.",
     )
 
