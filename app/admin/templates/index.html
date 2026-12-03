@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% set show_sidebar = false %}
+
+{% block content %}
+<div class="content-header">
+  <h1 class="page-title">{{ index_title }}</h1>
+</div>
+
+<section class="kpi-grid" aria-label="Database Summary Statistics">
+  <div class="kpi-card">
+    <div class="kpi-label">전체 병원</div>
+    <div class="kpi-value">{{ stats.hospitals }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">가입 회원</div>
+    <div class="kpi-value">{{ stats.users }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">기업(병원) 계정</div>
+    <div class="kpi-value">{{ stats.enterprises }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">등록 의사</div>
+    <div class="kpi-value">{{ stats.doctors }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">전체 예약 / 확인 / 대기</div>
+    <div class="kpi-value">{{ stats.reservations_total }} <span style="font-size:13px;font-weight:400;color:var(--body-quiet-color);">({{ stats.reservations_confirmed }} / {{ stats.reservations_pending }})</span></div>
+  </div>
+</section>
+
+<div class="dashboard-columns">
+  <div>
+    {% for group in app_groups %}
+    <div class="module">
+      <table>
+        <caption>{{ group.app_label }}</caption>
+        <tbody>
+          {% for m in group.models %}
+          <tr>
+            <th scope="row">
+              <a href="/admin/{{ m.slug }}/">{{ m.verbose_name_plural }}</a>
+            </th>
+            <td style="width:90px;">
+              <a href="/admin/{{ m.slug }}/add" class="addlink-sm">Add</a>
+            </td>
+            <td style="width:100px;">
+              <a href="/admin/{{ m.slug }}/" class="changelink-sm">Change</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+  </div>
+
+  <aside class="recent-actions-box" aria-label="Recent actions">
+    <h2>Recent actions</h2>
+    <h3>My actions</h3>
+    {% if recent_actions %}
+    <ul class="actionlist">
+      {% for entry in recent_actions %}
+      <li>
+        <span class="action-icon {{ entry.action_type }}">
+          {% if entry.action_type == 'add' %}+{% elif entry.action_type == 'change' %}✎{% else %}×{% endif %}
+        </span>
+        <div>
+          {% if entry.action_type != 'delete' and entry.object_id %}
+          <a href="/admin/{{ entry.model_slug }}/{{ entry.object_id }}/change">{{ entry.object_repr }}</a>
+          {% else %}
+          <span>{{ entry.object_repr }}</span>
+          {% endif %}
+          <span class="mini-quiet">{{ entry.model_label }} · {{ entry.timestamp.strftime('%Y-%m-%d %H:%M UTC') }}</span>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="mini-quiet">None available</p>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

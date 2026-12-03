@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title }} | {{ site_title }}</title>
+  <link rel="stylesheet" href="/admin/static/admin.css" />
+  <script>
+    (function () {
+      var saved = localStorage.getItem('heydoctor_admin_theme');
+      if (saved === 'dark' || saved === 'light') {
+        document.documentElement.setAttribute('data-theme', saved);
+      }
+    })();
+  </script>
+</head>
+<body class="login-page">
+  <div class="login-container">
+    <div class="login-header">
+      <h1>{{ site_header }}</h1>
+    </div>
+    <div class="login-body">
+      {% if error %}
+      <p class="errornote">{{ error }}</p>
+      {% endif %}
+
+      <form method="post" action="/admin/login">
+        <input type="hidden" name="csrf_token" value="{{ login_csrf_token }}" />
+        <input type="hidden" name="next" value="{{ next_url }}" />
+
+        <div class="login-field">
+          <label for="id_username">Username:</label>
+          <input
+            type="text"
+            name="username"
+            id="id_username"
+            value="{{ username|default('') }}"
+            required
+            autofocus
+            autocomplete="username"
+          />
+        </div>
+
+        <div class="login-field">
+          <label for="id_password">Password:</label>
+          <input
+            type="password"
+            name="password"
+            id="id_password"
+            required
+            autocomplete="current-password"
+          />
+        </div>
+
+        <div class="login-submit">
+          <button type="submit" class="btn btn-default">Log in</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

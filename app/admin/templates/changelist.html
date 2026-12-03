@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="/admin/">Home</a> &rsaquo;
+  <span>{{ model_admin.app_label }}</span> &rsaquo;
+  <span>{{ model_admin.verbose_name_plural }}</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <h1 class="page-title">{{ title }}</h1>
+  <ul class="object-tools">
+    <li>
+      <a href="/admin/{{ model_admin.slug }}/add" class="addlink">Add {{ model_admin.verbose_name }} +</a>
+    </li>
+  </ul>
+</div>
+
+<div class="changelist-layout">
+  <div class="changelist-main">
+    {% if model_admin.search_fields %}
+    <div id="toolbar">
+      <form method="get" action="/admin/{{ model_admin.slug }}/" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%;">
+        <input
+          type="text"
+          id="searchbar"
+          name="q"
+          value="{{ search_query }}"
+          placeholder="검색어를 입력하세요..."
+          aria-label="Search {{ model_admin.verbose_name_plural }}"
+        />
+        <input type="hidden" name="o" value="{{ ordering }}" />
+        {% for fkey, fval in active_filters.items() %}
+        <input type="hidden" name="{{ fkey }}" value="{{ fval }}" />
+        {% endfor %}
+        <button type="submit" class="btn">Search</button>
+        {% if search_query or active_filters %}
+        <span class="mini-quiet" style="display:inline;">
+          {{ filtered_total }} result{% if filtered_total != 1 %}s{% endif %}
+          (<a href="{{ clear_url }}">{{ overall_total }} total</a>)
+        </span>
+        {% endif %}
+      </form>
+    </div>
+    {% endif %}
+
+    <form method="post" action="/admin/{{ model_admin.slug }}/action" id="changelist-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+      <div class="actions-bar">
+        <label for="bulk-action-select">Action:</label>
+        <select name="action" id="bulk-action-select">
+          <option value="">---------</option>
+          {% for act in actions %}
+          <option value="{{ act.name }}">{{ act.label }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn">Go</button>
+        <span id="selection-counter" class="mini-quiet" style="display:inline;">
+          0 of {{ table_rows|length }} selected
+        </span>
+      </div>
+
+      <div class="table-scroll">
+        <table id="result_list">
+          <thead>
+            <tr>
+              <th style="width:32px;">
+                <input type="checkbox" id="action-toggle" aria-label="Select all rows" />
+              </th>
+              {% for header in headers %}
+              <th class="{% if header.is_sorted %}sorted{% endif %}">
+                {% if header.sortable %}
+                <a href="{{ header.sort_url }}">
+                  {{ header.label }}
+                  {% if header.is_sorted %}
+                    {% if header.is_desc %}▼{% else %}▲{% endif %}
+                  {% endif %}
+                </a>
+                {% else %}
+                  {{ header.label }}
+                {% endif %}
+              </th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in table_rows %}
+            <tr>
+              <td>
+                <input
+                  type="checkbox"
+                  name="_selected_action"
+                  value="{{ row.pk }}"
+                  class="action-select"
+                  aria-label="Select {{ row.repr }}"
+                />
+              </td>
+              {% for cell in row.cells %}
+              <td>
+                {% if cell.is_link %}
+                  <a href="/admin/{{ model_admin.slug }}/{{ row.pk }}/change"><strong>{{ cell.value if cell.value is not none else '-' }}</strong></a>
+                {% elif cell.is_bool %}
+                  {% if cell.value %}
+                    <span class="bool-yes" title="True">✔</span>
+                  {% else %}
+                    <span class="bool-no" title="False">✖</span>
+                  {% endif %}
+                {% else %}
+                  {{ cell.value if cell.value is not none and cell.value != '' else '-' }}
+                {% endif %}
+              </td>
+              {% endfor %}
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="{{ headers|length + 1 }}" style="text-align:center;padding:24px;color:var(--body-quiet-color);">
+                표시할 데이터가 없습니다.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </form>
+
+    <div class="paginator">
+      {% if total_pages > 1 %}
+        {% for pl in page_links %}
+          {% if pl.current %}
+            <span class="this-page">{{ pl.num }}</span>
+          {% else %}
+            <a href="{{ pl.url }}">{{ pl.num }}</a>
+          {% endif %}
+        {% endfor %}
+        {% if not show_all %}
+          <a href="{{ show_all_url }}">Show all</a>
+        {% endif %}
+      {% endif %}
+      <span style="margin-left:auto;color:var(--body-quiet-color);">
+        {{ filtered_total }} {{ model_admin.verbose_name_plural }}
+      </span>
+    </div>
+  </div>
+
+  {% if filter_sections %}
+  <aside id="changelist-filter" aria-label="Filter">
+    <h2>Filter</h2>
+    {% for section in filter_sections %}
+    <div class="filter-section">
+      <h3>By {{ section.title }}</h3>
+      <ul>
+        <li class="{% if not section.selected %}selected{% endif %}">
+          <a href="{{ section.all_url }}">All</a>
+        </li>
+        {% for item in section.options %}
+        <li class="{% if item.selected %}selected{% endif %}">
+          <a href="{{ item.url }}">{{ item.label }}</a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </aside>
+  {% endif %}
+</div>
+
+<script>
+  (function () {
+    var toggleAll = document.getElementById('action-toggle');
+    var checkboxes = document.querySelectorAll('.action-select');
+    var counter = document.getElementById('selection-counter');
+
+    function updateCounter() {
+      var selected = 0;
+      checkboxes.forEach(function (cb) { if (cb.checked) selected++; });
+      if (counter) {
+        counter.textContent = selected + ' of ' + checkboxes.length + ' selected';
+      }
+    }
+
+    if (toggleAll) {
+      toggleAll.addEventListener('change', function () {
+        checkboxes.forEach(function (cb) { cb.checked = toggleAll.checked; });
+        updateCounter();
+      });
+    }
+    checkboxes.forEach(function (cb) {
+      cb.addEventListener('change', updateCounter);
+    });
+  })();
+</script>
+{% endblock %}
